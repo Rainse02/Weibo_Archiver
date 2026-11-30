@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Weibo Archiver</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 396px;
+      margin: 0;
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 12.5px;
+      color: #0f172a;
+      background: #f1f5f9;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .title { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+    .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #4f46e5); }
+    .dot { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+    .dot.on { background: #dcfce7; color: #15803d; }
+    .dot.off { background: #fee2e2; color: #b91c1c; }
+
+    /* 看大图浮层专属快捷卡片 */
+    .lb-card {
+      display: none;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border-radius: 9px;
+      padding: 9px 11px;
+      margin-bottom: 9px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+    .lb-hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.8px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .lb-tag {
+      background: rgba(56, 189, 248, 0.2);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 10.5px;
+    }
+    .lb-btns { display: flex; gap: 6px; }
+    .lb-btn {
+      flex: 1;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.09);
+      color: #f8fafc;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lb-btn.pri { background: #2563eb; border-color: #3b82f6; }
+    .lb-btn:hover { filter: brightness(1.08); }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 9px;
+      margin-bottom: 8px;
+      font-size: 11.8px;
+    }
+    select {
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 2px 5px;
+      font-size: 11.5px;
+      background: #fff;
+      color: #0f172a;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      color: #475569;
+      font-size: 11.8px;
+    }
+    .link-btn {
+      border: none;
+      background: none;
+      color: #2563eb;
+      cursor: pointer;
+      padding: 0;
+      font-size: 11.8px;
+      font-weight: 600;
+    }
+    .post-list {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      max-height: 270px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+    .empty { padding: 18px 12px; text-align: center; color: #64748b; line-height: 1.5; }
+    .item-wrap { border-bottom: 1px solid #f1f5f9; }
+    .item-wrap:last-child { border-bottom: none; }
+    .item {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 8px 10px;
+    }
+    .item:hover { background: #f8fafc; }
+    .item input.post-chk { margin-top: 3px; accent-color: #2563eb; cursor: pointer; }
+    .meta { flex: 1; min-width: 0; }
+    .meta-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; }
+    .pills { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    .view-pill {
+      font-size: 10px;
+      background: #dcfce7;
+      color: #15803d;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .pic-pill {
+      font-size: 10.5px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    .pic-pill.partial {
+      background: #dbeafe;
+      border-color: #60a5fa;
+      color: #1e40af;
+    }
+    .meta-txt {
+      color: #64748b;
+      font-size: 11.3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 2px;
+      cursor: pointer;
+    }
+    /* 分图序号展开条（默认收起，默认全选全部图片） */
+    .idx-drawer {
+      display: none;
+      padding: 6px 10px 8px 30px;
+      background: #f8fafc;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .idx-drawer.open { display: block; }
+    .idx-hint {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 5px;
+    }
+    .idx-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+    .idx-chip {
+      min-width: 26px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .idx-chip.on {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+
+    .actions { display: flex; gap: 8px; }
+    .btn {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: #64748b;
+    }
+    .msg { color: #059669; font-weight: 600; margin-top: 5px; text-align: center; min-height: 15px; font-size: 11.8px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <span class="title"><span class="brand-dot"></span>Weibo Archiver</span>
+    <span class="dot off" id="srvDot">检测中...</span>
+  </div>
+
+  <!-- 当页面正打开 ?layerid= 看大图浮层时显示 -->
+  <div class="lb-card" id="lightboxBanner">
+    <div class="lb-hd">
+      <span id="lbTitle">当前正在查看大图</span>
+      <span class="lb-tag" id="lbCounter">第 1 / 1 张</span>
+    </div>
+    <div class="lb-btns">
+      <button type="button" class="lb-btn pri" id="btnLbSingle">仅处理当前图</button>
+      <button type="button" class="lb-btn" id="btnLbAll">处理整帖全部</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div>
+      范围:
+      <select id="selScope">
+        <option value="viewport">仅当前屏幕</option>
+        <option value="recent" selected>近期滚动</option>
+      </select>
+    </div>
+    <div>
+      上限:
+      <select id="selLimit">
+        <option value="8">8 条</option>
+        <option value="15" selected>15 条</option>
+        <option value="25">25 条</option>
+      </select>
+    </div>
+    <label style="cursor:pointer;display:flex;align-items:center;gap:3px;">
+      <input type="checkbox" id="chkOnlyImg" checked /> 仅看有图
+    </label>
+  </div>
+
+  <div class="toolbar">
+    <div style="display:flex;gap:10px;align-items:center;">
+      <label style="cursor:pointer;"><input type="checkbox" id="chkAll" /> 全选列表</label>
+      <button class="link-btn" id="btnResetPageBuf" type="button" style="color:#64748b;font-weight:500;">重置缓存</button>
+    </div>
+    <button class="link-btn" id="btnOpenDashboard" type="button">打开控制台 ↗</button>
+  </div>
+
+  <div class="post-list" id="postList">
+    <div class="empty">正在扫描当前浏览页面的微博图片...</div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="btnQueue" type="button">加入队列</button>
+    <button class="btn btn-primary" id="btnStartNow" type="button">立即处理</button>
+  </div>
+
+  <div class="msg" id="toastMsg"></div>
+
+  <div class="foot">
+    <label style="cursor:pointer;"><input type="checkbox" id="chkCookie" checked /> 同步登录 Cookie</label>
+    <span id="queueStat">队列: 0</span>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

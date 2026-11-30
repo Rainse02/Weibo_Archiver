@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "Weibo Archiver",
+  "version": "1.0.0",
+  "description": "Capture Weibo feed and detail post links with bounded rolling history and send to local Weibo_Archiver queue.",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "scripting",
+    "storage",
+    "cookies",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "*://*.weibo.com/*",
+    "*://*.weibo.cn/*",
+    "*://*.sinaimg.cn/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "action": {
+    "default_title": "Weibo Archiver",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://weibo.com/*",
+        "*://www.weibo.com/*",
+        "*://s.weibo.com/*",
+        "*://m.weibo.cn/*"
+      ],
+      "js": ["page_hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://weibo.com/*",
+        "*://www.weibo.com/*",
+        "*://s.weibo.com/*",
+        "*://m.weibo.cn/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

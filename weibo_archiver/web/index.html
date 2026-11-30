@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weibo_Archiver · Studio Console</title>
+  <style>
+    :root {
+      --bg-base: #eef2f7;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --surface-inset: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --dark-bg: #0f172a;
+      --dark-card: #1e293b;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 10px 26px -8px rgba(15, 23, 42, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text-main);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(at 12% 0%, rgba(37, 99, 235, 0.07) 0px, transparent 48%),
+        radial-gradient(at 88% 0%, rgba(79, 70, 229, 0.06) 0px, transparent 45%);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 顶部导航栏 */
+    .topbar {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.26);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: -0.03em;
+    }
+    .brand-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+    .brand-ver {
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .srv-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .srv-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    /* 主容器与顶部对称四宫格状态带 */
+    .shell {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 15px 24px 26px;
+    }
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 15px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .kpi-meta { min-width: 0; }
+    .kpi-label {
+      font-size: 11.2px;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 1px;
+    }
+    .kpi-val {
+      font-size: 13.2px;
+      font-weight: 700;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .kpi-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-inset);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .kpi-tag.accent { background: var(--accent-soft); color: var(--accent); }
+
+    /* 严格等高对称双栏工作台 */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+    @media (max-width: 1020px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .workbench { grid-template-columns: 1fr; }
+    }
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .studio-card {
+      background: var(--surface);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+    .studio-card.grow-card {
+      flex: 1;
+    }
+
+    .sec-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 11px;
+    }
+    .sec-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sec-accent-bar {
+      width: 4px;
+      height: 15px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, #2563eb, #4f46e5);
+    }
+    .sec-title {
+      margin: 0;
+      font-size: 14.2px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+    .count-pill {
+      font-size: 11.2px;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    /* 通用按钮与表单控件 */
+    .row { display: flex; gap: 8px; align-items: center; }
+    .grow { flex: 1; min-width: 0; }
+
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6.5px 10px;
+      font-size: 12.6px;
+      color: var(--text-main);
+      background: #fff;
+      font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    input:disabled, select:disabled {
+      background: var(--surface-inset);
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.52;
+      background: #fcfdff;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.3px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .btn:hover {
+      background: var(--surface-subtle);
+      border-color: #94a3b8;
+      color: var(--text-main);
+    }
+    .btn-soft {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .btn-soft:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      color: var(--accent-hover);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: #1d4ed8;
+      color: #fff;
+      padding: 7px 18px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+      color: #fff;
+      border-color: #1e40af;
+    }
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .btn-xs {
+      padding: 3px 8px;
+      font-size: 11.5px;
+      border-radius: 5px;
+    }
+
+    /* iOS 风格拨动开关 */
+    .switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .switch-wrap input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-track {
+      position: relative;
+      width: 34px;
+      height: 19px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+      transition: transform 0.18s ease;
+    }
+    .switch-wrap input:checked + .switch-track {
+      background: var(--accent);
+    }
+    .switch-wrap input:checked + .switch-track::after {
+      transform: translateX(15px);
+    }
+
+    /* 左栏：扩展同步队列与选图输入 */
+    .queue-panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      margin-bottom: 10px;
+      max-height: 146px;
+      overflow-y: auto;
+    }
+    .queue-empty {
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--text-muted);
+      font-size: 11.8px;
+    }
+    .q-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6.5px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+      font-size: 12.2px;
+    }
+    .q-row:last-child { border-bottom: none; }
+    .q-info {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sel-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sel-badge.subset {
+      background: #dbeafe;
+      border-color: #60a5fa;
+      color: #1e40af;
+    }
+    .sel-badge:hover { filter: brightness(0.96); }
+
+    /* 可选图片筛选条 */
+    .pick-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 7px 10px;
+      margin-top: 9px;
+    }
+    .mode-pills {
+      display: inline-flex;
+      background: var(--surface-inset);
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .mode-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.6px;
+      font-weight: 600;
+      padding: 3.5px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .mode-pill.active {
+      background: #fff;
+      color: var(--text-main);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .launch-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* 左栏下部：进度监控与终端日志（自适应填满等高） */
+    .monitor-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+    }
+    .targets-scroll {
+      flex: 1;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    .idle-slate {
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 640px) { .idle-slate { grid-template-columns: 1fr; } }
+    .idle-step {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .idle-step-num {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .idle-step strong {
+      color: var(--text-secondary);
+      font-size: 12.2px;
+      margin-bottom: 2px;
+    }
+    .idle-step span {
+      font-size: 11.3px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .t-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 11px;
+      margin-bottom: 8px;
+      background: var(--surface-subtle);
+    }
+    .t-card:last-child { margin-bottom: 0; }
+    .t-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 12.2px;
+    }
+    .bar-bg {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      margin: 6px 0;
+      overflow: hidden;
+    }
+    .bar-fg {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      transition: width 0.25s ease;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge.running { background: #dbeafe; color: #1d4ed8; }
+    .badge.completed { background: #d1fae5; color: #047857; }
+    .badge.completed_with_errors { background: #fef3c7; color: #b45309; }
+    .badge.failed { background: #fee2e2; color: #b91c1c; }
+    .badge.pending { background: #e2e8f0; color: #475569; }
+
+    .console-wrap {
+      background: var(--dark-bg);
+      border: 1px solid #1e293b;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .console-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5.5px 12px;
+      background: #162033;
+      border-bottom: 1px solid #1e293b;
+      color: #94a3b8;
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+    .console-dots { display: flex; gap: 5px; }
+    .console-dots span { width: 7.5px; height: 7.5px; border-radius: 50%; background: #334155; }
+    .log-box {
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 11.4px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      height: 92px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    /* 右栏：实时路径仿真终端（无原生粗滚动条遮挡，单行优雅截断悬停全显） */
+    .sim-terminal {
+      background: linear-gradient(145deg, #0f172a 0%, #172554 100%);
+      color: #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.6px;
+      line-height: 1.62;
+      margin-bottom: 12px;
+      border: 1px solid #1e3a8a;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .sim-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .sim-lbl {
+      color: #94a3b8;
+      font-size: 11px;
+      min-width: 54px;
+      flex-shrink: 0;
+    }
+    .sim-val {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sim-dir { color: #38bdf8; font-weight: 600; }
+    .sim-file { color: #4ade80; }
+    .sim-txt { color: #fbbf24; }
+
+    /* 三分段导航栏 */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      padding: 3.5px;
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.3px;
+      font-weight: 600;
+      padding: 6.5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn:hover { color: var(--text-main); }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .tab-pane { display: none; flex: 1; }
+    .tab-pane.active { display: flex; flex-direction: column; gap: 10px; }
+
+    .rule-group {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      background: var(--surface-subtle);
+    }
+    .rule-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .rule-hint {
+      font-size: 11.3px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .sub-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) { .sub-grid-2 { grid-template-columns: 1fr; } }
+
+    /* 命名变量胶囊与完整释义网格 */
+    .quick-tok-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 7.5px 11px;
+      border-radius: var(--radius-md);
+      background: #fff;
+      border: 1px dashed var(--border-strong);
+      font-size: 11.4px;
+      color: var(--text-muted);
+    }
+    .token-dict {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 9px 11px;
+    }
+    .token-dict-hd {
+      font-size: 11.6px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .token-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 10px;
+    }
+    .tok-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.6px;
+      color: var(--text-secondary);
+      background: #fff;
+      border: 1px solid #edf2f7;
+      padding: 3.5px 7px;
+      border-radius: 6px;
+    }
+    .chip {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      cursor: pointer;
+      white-space: nowrap;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .chip:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* 高级设置项卡片 */
+    .adv-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 9.5px 12px;
+    }
+    .adv-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .adv-title { font-weight: 600; font-size: 12.6px; color: var(--text-main); }
+    .adv-desc { font-size: 11.5px; color: var(--text-muted); line-height: 1.46; }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .toast { font-size: 12px; font-weight: 600; min-height: 18px; }
+
+    /* 可视化预览选图模态框 */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 740px;
+      max-height: 86vh;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-hd {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-toolbar {
+      padding: 9px 18px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .thumb-grid {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 12px;
+    }
+    .thumb-card {
+      position: relative;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      background: var(--surface-inset);
+      aspect-ratio: 1 / 1;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .thumb-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+    .thumb-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb-idx {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .thumb-chk {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.92);
+      border: 1.5px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: transparent;
+    }
+    .thumb-card.selected .thumb-chk {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .modal-ft {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">W</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="brand-title">Weibo_Archiver</span>
+          <span class="brand-ver">v1.0.0</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="srv-pill" id="extStatus">
+          <span class="srv-pulse"></span>
+          <span>本地服务在线 · 127.0.0.1:8765</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- 顶部对称状态概览带 -->
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-meta">
+          <div class="kpi-label">待归档目标总数</div>
+          <div class="kpi-val" id="kpiTotalTargets">0 项待处理</div>
+        </div>
+        <span class="kpi-tag accent" id="kpiQueueSplit">扩展 0 · 粘贴 0</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-meta">
+          <div class="kpi-label">图片提取范围</div>
+          <div class="kpi-val" id="kpiSelectScope">默认：整帖全部图片</div>
+        </div>
+        <span class="kpi-tag">原帖序号对齐</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-meta">
+          <div class="kpi-label">当前目录层级</div>
+          <div class="kpi-val" id="kpiHierarchy">{author_id} / {tags}_{date}</div>
+        </div>
+        <span class="kpi-tag">尾置日期</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-meta">
+          <div class="kpi-label">双图无损修复引擎</div>
+          <div class="kpi-val" id="kpiQuality">JPEG 98 · 并发 2</div>
+        </div>
+        <span class="kpi-tag">保留 ICC/EXIF</span>
+      </div>
+    </div>
+
+    <!-- 等高对称双栏主工作台 -->
+    <main class="workbench">
+      <!-- 左栏：采集队列、选图输入与实时进度监控 -->
+      <section class="col-stack">
+        <div class="studio-card">
+          <div class="sec-hd">
+            <div class="sec-title-wrap">
+              <span class="sec-accent-bar"></span>
+              <h2 class="sec-title">采集队列与链接输入</h2>
+              <span class="count-pill" id="qBadge">0 项</span>
+            </div>
+            <div class="row">
+              <button class="btn btn-xs" type="button" id="btnPaste">粘贴剪贴板</button>
+              <button class="btn btn-xs btn-soft" type="button" id="btnInspectInput" title="拉取首条链接缩略图并可视化勾选所需图片">预览选图</button>
+              <button class="btn btn-xs" type="button" id="btnAddLocal">+ 本地目录</button>
+              <button class="btn btn-xs" type="button" id="btnClearAll">清空</button>
+            </div>
+          </div>
+
+          <div class="queue-panel" id="extQueueList">
+            <div class="queue-empty">
+              <span>在微博信息流、详情页或看大图浮层使用 <strong>Weibo Archiver</strong> 扩展点选的内容将同步至此</span>
+              <span style="font-size:11px;color:#94a3b8;white-space:nowrap;">支持点击标签改选单图</span>
+            </div>
+          </div>
+
+          <textarea id="linksInput" placeholder="支持多行粘贴：单帖链接 / 点击查看大图 ?layerid= 链接 / 图床直链（虚拟示例）：&#10;https://weibo.com/1000000001/AbCdEfGhI&#10;https://weibo.com/?layerid=5000000000000001"></textarea>
+
+          <!-- 可选部分图片筛选控制条（默认处理全部图片） -->
+          <div class="pick-strip">
+            <div class="row" style="flex-wrap:wrap;">
+              <span style="font-size:12px;font-weight:600;color:var(--text-secondary);">图片选择：</span>
+              <div class="mode-pills" id="selectModeGroup">
+                <button type="button" class="mode-pill active" data-sel-mode="all">全部图片 (默认)</button>
+                <button type="button" class="mode-pill" data-sel-mode="subset">选择部分序号</button>
+              </div>
+            </div>
+            <div class="row grow" id="subsetInputWrap" style="display:none;max-width:290px;">
+              <input type="text" id="selectImagesInput" placeholder="如 2 或 1,3-5（保留原帖序号）" />
+              <button class="btn btn-xs btn-soft" type="button" id="btnVisualPick2">缩略图点选</button>
+            </div>
+            <span id="subsetDefaultHint" style="font-size:11.3px;color:var(--text-muted);">默认提取整帖配图；可点右上「预览选图」勾选指定图片</span>
+          </div>
+
+          <div class="launch-bar">
+            <input type="text" id="customAlbumDir" class="grow" placeholder="单次临时指定子目录（可选，留空则按右侧规则生成）" />
+            <span id="parseErrHint" style="font-size:11.5px;color:var(--danger);"></span>
+            <button class="btn btn-primary" type="button" id="btnStartJob">开始归档处理</button>
+          </div>
+        </div>
+
+        <!-- 左栏下半：执行状态与实时终端（flex:1 与右栏底边严格对齐） -->
+        <div class="studio-card grow-card">
+          <div class="sec-hd">
+            <div class="sec-title-wrap">
+              <span class="sec-accent-bar"></span>
+              <h2 class="sec-title">任务执行监控</h2>
+            </div>
+            <span id="jobSummaryText" style="font-size:12px;color:var(--text-muted);font-weight:600;">空闲就绪</span>
+          </div>
+
+          <div class="monitor-body">
+            <div class="targets-scroll" id="targetsContainer">
+              <div class="idle-slate">
+                <div class="idle-step">
+                  <span class="idle-step-num">STEP 01</span>
+                  <strong>捕获或粘贴链接</strong>
+                  <span>支持信息流、详情页与 ?layerid= 看大图</span>
+                </div>
+                <div class="idle-step">
+                  <span class="idle-step-num">STEP 02</span>
+                  <strong>双图自标定去水印</strong>
+                  <span>配对 /large/ 与 /oslarge/ 无损修复</span>
+                </div>
+                <div class="idle-step">
+                  <span class="idle-step-num">STEP 03</span>
+                  <strong>序化命名与清理</strong>
+                  <span>保留原帖序号输出并清理临时目录</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="console-wrap">
+              <div class="console-hd">
+                <div class="row" style="gap:8px;">
+                  <div class="console-dots"><span></span><span></span><span></span></div>
+                  <span>运行日志终端 · Task Telemetry</span>
+                </div>
+                <span id="logLineCount">就绪</span>
+              </div>
+              <div class="log-box" id="logPanel">[系统就绪] 等待提交微博帖子链接、?layerid= 大图链接或浏览器扩展队列任务...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右栏：实时路径仿真 + 分段式归档规则与释义工作台 -->
+      <section class="col-stack">
+        <div class="studio-card grow-card">
+          <div class="sec-hd">
+            <div class="sec-title-wrap">
+              <span class="sec-accent-bar"></span>
+              <h2 class="sec-title">归档目录与命名规则工作台</h2>
+            </div>
+            <span style="font-size:11.3px;color:var(--text-muted);font-family:var(--font-mono);">config/settings.json</span>
+          </div>
+
+          <!-- 实时落盘路径仿真终端 -->
+          <div class="sim-terminal">
+            <div class="sim-row"><span class="sim-lbl">目录预览</span><span class="sim-val sim-dir" id="pvDir">...</span></div>
+            <div class="sim-row"><span class="sim-lbl">文件预览</span><span class="sim-val sim-file" id="pvFiles">...</span></div>
+            <div class="sim-row"><span class="sim-lbl">文本归档</span><span class="sim-val sim-txt" id="pvText">post_content.txt</span></div>
+          </div>
+
+          <!-- 三分段标签页切换器 -->
+          <div class="seg-tabs" id="ruleTabs">
+            <button type="button" class="seg-btn active" data-tab="dir">目录层级与清理</button>
+            <button type="button" class="seg-btn" data-tab="name">图片命名与字段释义</button>
+            <button type="button" class="seg-btn" data-tab="adv">高级设置与说明</button>
+          </div>
+
+          <!-- 分页 1：目录层级与清理 -->
+          <div class="tab-pane active" id="pane-dir">
+            <div class="rule-group">
+              <div class="rule-top">
+                <span style="font-weight:600;color:var(--text-secondary);">输出根目录</span>
+                <span style="font-size:11.3px;color:var(--text-muted);">所有归档图集的顶层存放路径</span>
+              </div>
+              <div class="row">
+                <input type="text" id="outputRoot" class="grow" placeholder="./output" />
+                <button class="btn" type="button" id="btnBrowseRoot">浏览...</button>
+                <button class="btn" type="button" id="btnOpenRoot">打开</button>
+              </div>
+            </div>
+
+            <div class="sub-grid-2">
+              <div class="rule-group">
+                <div class="rule-top">
+                  <label class="switch-wrap">
+                    <input type="checkbox" id="useParentDir" checked />
+                    <span class="switch-track"></span>
+                    <span>启用一级目录</span>
+                  </label>
+                  <select id="parentPreset" style="width:102px;padding:3px 6px;font-size:11.4px;">
+                    <option value="">快捷预设...</option>
+                    <option value="{author_id}">作者ID</option>
+                    <option value="{author}">作者昵称</option>
+                    <option value="{author}_{author_id}">昵称_ID</option>
+                    <option value="{author_id}/{year}">ID/年份</option>
+                  </select>
+                </div>
+                <input type="text" id="parentDirTpl" data-token-target="1" placeholder="{author_id}" />
+                <div class="rule-hint">默认按作者固定数字 UID 分目录归类</div>
+              </div>
+
+              <div class="rule-group">
+                <div class="rule-top">
+                  <label class="switch-wrap">
+                    <input type="checkbox" id="useAlbumDir" checked />
+                    <span class="switch-track"></span>
+                    <span>启用图集子目录</span>
+                  </label>
+                  <select id="albumPreset" style="width:106px;padding:3px 6px;font-size:11.4px;">
+                    <option value="">快捷预设...</option>
+                    <option value="{tags}_{date}">标签_日期</option>
+                    <option value="{slug}_{date}">摘要_日期</option>
+                    <option value="{tags}_{bid}_{date}">标签_ID_日期</option>
+                    <option value="{date}_{tags}">日期_标签</option>
+                  </select>
+                </div>
+                <input type="text" id="albumDirTpl" data-token-target="1" placeholder="{tags}_{date}" />
+                <div class="rule-hint">默认将发布日期 <code>{date}</code> 置于目录名末尾</div>
+              </div>
+            </div>
+
+            <div class="sub-grid-2">
+              <div class="rule-group">
+                <div class="rule-top">
+                  <label class="switch-wrap">
+                    <input type="checkbox" id="savePostText" checked />
+                    <span class="switch-track"></span>
+                    <span>保存原帖文本 (.txt)</span>
+                  </label>
+                </div>
+                <input type="text" id="postTextPath" data-token-target="1" placeholder="post_content.txt" />
+                <div class="rule-hint">归档完整正文、发布时间、原帖链接与文件映射清单</div>
+              </div>
+
+              <div class="rule-group">
+                <div class="rule-top">
+                  <label class="switch-wrap">
+                    <input type="checkbox" id="deleteTempDirs" checked />
+                    <span class="switch-track"></span>
+                    <span>自动删除临时目录</span>
+                  </label>
+                </div>
+                <div class="rule-hint" style="margin-top:6px;line-height:1.52;">
+                  全部图片无水印修复落盘校验通过后，自动清理同级的 <code>raw/</code> 与 <code>low_no_watermark/</code> 临时文件夹。
+                </div>
+              </div>
+            </div>
+
+            <div class="quick-tok-bar" data-chip-zone="1">
+              <span>插入变量：</span>
+              <span class="chip" data-tok="{author_id}">{author_id}</span>
+              <span class="chip" data-tok="{author}">{author}</span>
+              <span class="chip" data-tok="{tags}">{tags}</span>
+              <span class="chip" data-tok="{tag}">{tag}</span>
+              <span class="chip" data-tok="{slug}">{slug}</span>
+              <span class="chip" data-tok="{date}">{date}</span>
+              <span class="chip" data-tok="{year}">{year}</span>
+              <span class="chip" data-tok="{bid}">{bid}</span>
+              <span style="margin-left:auto;color:var(--accent);cursor:pointer;font-weight:600;" id="linkToTokenTab">字段释义 →</span>
+            </div>
+          </div>
+
+          <!-- 分页 2：图片命名与完整字段释义 -->
+          <div class="tab-pane" id="pane-name">
+            <div class="rule-group">
+              <div class="rule-top">
+                <label class="switch-wrap">
+                  <input type="checkbox" id="renameImages" checked />
+                  <span class="switch-track"></span>
+                  <span>按原帖顺序带标签重命名图片</span>
+                </label>
+                <span style="font-size:11.2px;color:var(--accent);font-weight:600;">部分选图时仍保留原帖真实序号</span>
+              </div>
+              <input type="text" id="fileTpl" data-token-target="1" placeholder="Image_{index}_{author_id}_{tag}" />
+            </div>
+
+            <div class="sub-grid-2">
+              <div class="rule-group">
+                <div class="rule-top">
+                  <span style="font-weight:600;color:var(--text-secondary);">序号补零位数</span>
+                  <input type="number" id="indexDigits" min="1" max="5" value="2" style="width:74px;padding:4px 8px;" />
+                </div>
+                <div class="rule-hint">填 <code>2</code> 生成 <code>01, 02</code>；填 <code>3</code> 生成 <code>001, 002</code></div>
+              </div>
+
+              <div class="rule-group">
+                <div class="rule-top">
+                  <span style="font-weight:600;color:var(--text-secondary);">同名冲突处理</span>
+                </div>
+                <select id="collisionStrategy" style="padding:5px 8px;">
+                  <option value="append_seq">自动递增后缀（_2, _3，绝不覆盖）</option>
+                  <option value="append_bid">自动追加原帖短链码（_{bid}）</option>
+                  <option value="overwrite">直接覆盖同名文件</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="token-dict" data-chip-zone="1">
+              <div class="token-dict-hd">
+                <span>可用命名字段含义说明（点击蓝色胶囊可插入任意目录或文件名输入框）</span>
+              </div>
+              <div class="token-grid">
+                <div class="tok-item"><span class="chip" data-tok="{index}">{index}</span><span>原帖图片顺序编号 (如 01)</span></div>
+                <div class="tok-item"><span class="chip" data-tok="{author_id}">{author_id}</span><span>作者固定数字 UID</span></div>
+                <div class="tok-item"><span class="chip" data-tok="{author}">{author}</span><span>作者当前微博昵称</span></div>
+                <div class="tok-item"><span class="chip" data-tok="{tag}">{tag}</span><span>首个话题词 (无则取摘要)</span></div>
+                <div class="tok-item"><span class="chip" data-tok="{tags}">{tags}</span><span>前3个话题拼接 (A-B)</span></div>
+                <div class="tok-item"><span class="chip" data-tok="{slug}">{slug}</span><span>正文前12字纯文本摘要</span></div>
+                <div class="tok-item"><span class="chip" data-tok="{date}">{date}</span><span>发布日期 (YYYY-MM-DD)</span></div>
+                <div class="tok-item"><span class="chip" data-tok="{bid}">{bid}</span><span>原帖短链码 (防重名标识)</span></div>
+                <div class="tok-item"><span class="chip" data-tok="{year}">{year}</span><span>发布年份 (适合分年归档)</span></div>
+                <div class="tok-item"><span class="chip" data-tok="{pid}">{pid}</span><span>图床原始长哈希文件名</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分页 3：高级设置与完整选项说明 -->
+          <div class="tab-pane" id="pane-adv">
+            <div class="sub-grid-2">
+              <div class="adv-card">
+                <div class="adv-hd">
+                  <span class="adv-title">并发任务数</span>
+                  <input type="number" id="maxWorkers" min="1" max="8" value="2" style="width:76px;padding:4px 8px;" />
+                </div>
+                <div class="adv-desc">同时下载与去水印处理的帖子数量。建议保持 <code>2~4</code>，过高容易触发图床频次限制。</div>
+              </div>
+
+              <div class="adv-card">
+                <div class="adv-hd">
+                  <span class="adv-title">JPEG 输出质量</span>
+                  <input type="number" id="jpegQuality" min="75" max="100" value="98" style="width:76px;padding:4px 8px;" />
+                </div>
+                <div class="adv-desc">取值 <code>75~100</code>（默认 <code>98</code>），保存时启用 <code>4:4:4</code> 全色度采样并完整保留原图 ICC 色彩配置与 EXIF。</div>
+              </div>
+            </div>
+
+            <div class="adv-card">
+              <div class="adv-hd">
+                <span class="adv-title">提取被转发原帖配图</span>
+                <label class="switch-wrap">
+                  <input type="checkbox" id="includeRetweet" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="adv-desc">开启后，若输入链接是一条转发微博，将一并抓取并修复其所转发原帖内的配图；关闭时仅当本帖自身无配图才回退读取原帖。</div>
+            </div>
+
+            <div class="adv-card">
+              <div class="adv-hd">
+                <span class="adv-title">微博登录 Cookie（可选）</span>
+                <span style="font-size:11px;color:var(--emerald);font-weight:600;">支持浏览器扩展自动同步</span>
+              </div>
+              <input type="text" id="cookieInput" placeholder="虚拟格式参考：SUB=xxx; SUBP=yyy（常规公开帖可留空）" style="margin:6px 0;" />
+              <div class="adv-desc">常规公开帖留空即可自动获取免登访客凭证；仅在抓取“仅粉丝可见”或半年以前受限历史帖时需要（若已勾选浏览器扩展的“同步登录 Cookie”，无需手动填写）。</div>
+            </div>
+          </div>
+
+          <!-- 底部固定操作栏 -->
+          <div class="card-footer">
+            <span class="toast" id="saveToast"></span>
+            <div class="row">
+              <button class="btn" type="button" id="btnResetDefaults">恢复默认</button>
+              <button class="btn btn-primary" type="button" id="btnSaveDefaults">保存为默认规则</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 可视化缩略图点选模态框 -->
+  <div class="modal-mask" id="inspectModal">
+    <div class="modal-box">
+      <div class="modal-hd">
+        <div>
+          <div style="font-weight:700;font-size:14.5px;" id="modalPostTitle">预览并选择要处理的图片</div>
+          <div style="font-size:11.8px;color:var(--text-muted);margin-top:2px;" id="modalPostSub">点击缩略图切换勾选；默认全选处理整帖所有图片</div>
+        </div>
+        <button class="btn btn-xs" type="button" id="btnCloseModal">关闭 ✕</button>
+      </div>
+      <div class="modal-toolbar">
+        <div class="row">
+          <button class="btn btn-xs" type="button" id="btnModalSelectAll">全选 (默认全部)</button>
+          <button class="btn btn-xs" type="button" id="btnModalInvert">反选</button>
+          <button class="btn btn-xs" type="button" id="btnModalOnlyFirst">仅选第 1 张</button>
+        </div>
+        <span id="modalCounterText" style="font-weight:600;color:var(--accent);">已选全部</span>
+      </div>
+      <div class="thumb-grid" id="modalThumbGrid"></div>
+      <div class="modal-ft">
+        <span style="font-size:11.8px;color:var(--text-muted);">提示：仅选部分图片时，输出文件名仍保留其在原帖中的真实序号</span>
+        <div class="row">
+          <button class="btn" type="button" id="btnModalCancel">取消</button>
+          <button class="btn btn-primary" type="button" id="btnModalApply">确认应用选图</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let activeInputEl = document.getElementById("parentDirTpl");
+    let stagedQueue = [];
+    let manualCount = 0;
+    let selectMode = "all";
+    let modalCtx = null;
+
+    function activateRuleTab(tabName) {
+      document.querySelectorAll("#ruleTabs .seg-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".tab-pane").forEach(p => {
+        p.classList.toggle("active", p.id === `pane-${tabName}`);
+      });
+      if (tabName === "name") activeInputEl = document.getElementById("fileTpl");
+      if (tabName === "dir") activeInputEl = document.getElementById("albumDirTpl");
+    }
+
+    document.getElementById("ruleTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn[data-tab]");
+      if (btn) activateRuleTab(btn.dataset.tab);
+    });
+    document.getElementById("linkToTokenTab").addEventListener("click", () => activateRuleTab("name"));
+
+    function setSelectMode(mode) {
+      selectMode = mode;
+      document.querySelectorAll("#selectModeGroup .mode-pill").forEach(b => {
+        b.classList.toggle("active", b.dataset.selMode === mode);
+      });
+      document.getElementById("subsetInputWrap").style.display = mode === "subset" ? "flex" : "none";
+      document.getElementById("subsetDefaultHint").style.display = mode === "subset" ? "none" : "inline";
+      if (mode === "all") {
+        document.getElementById("selectImagesInput").value = "";
+      }
+      schedulePreview();
+    }
+
+    document.getElementById("selectModeGroup").addEventListener("click", (e) => {
+      const b = e.target.closest(".mode-pill[data-sel-mode]");
+      if (b) setSelectMode(b.dataset.selMode);
+    });
+
+    document.querySelectorAll("[data-token-target]").forEach(el => {
+      el.addEventListener("focus", () => { activeInputEl = el; });
+    });
+
+    document.querySelectorAll("[data-chip-zone]").forEach(zone => {
+      zone.addEventListener("click", (e) => {
+        const chip = e.target.closest(".chip[data-tok]");
+        if (!chip || !activeInputEl || activeInputEl.disabled) return;
+        const tok = chip.dataset.tok;
+        const s = activeInputEl.selectionStart ?? activeInputEl.value.length;
+        const end = activeInputEl.selectionEnd ?? activeInputEl.value.length;
+        activeInputEl.value = activeInputEl.value.slice(0, s) + tok + activeInputEl.value.slice(end);
+        activeInputEl.focus();
+        activeInputEl.selectionStart = activeInputEl.selectionEnd = s + tok.length;
+        schedulePreview();
+      });
+    });
+
+    function collectSettings() {
+      return {
+        output_root: document.getElementById("outputRoot").value.trim() || "./output",
+        hierarchy: {
+          use_parent_dir: document.getElementById("useParentDir").checked,
+          parent_dir_template: document.getElementById("parentDirTpl").value.trim() || "{author_id}",
+          use_album_dir: document.getElementById("useAlbumDir").checked,
+          album_dir_template: document.getElementById("albumDirTpl").value.trim() || "{tags}_{date}"
+        },
+        naming: {
+          rename_images: document.getElementById("renameImages").checked,
+          file_template: document.getElementById("fileTpl").value.trim() || "Image_{index}_{author_id}_{tag}",
+          index_digits: parseInt(document.getElementById("indexDigits").value || "2", 10),
+          collision_strategy: document.getElementById("collisionStrategy").value
+        },
+        cleanup: {
+          delete_temp_dirs: document.getElementById("deleteTempDirs").checked,
+          raw_dir_name: "raw",
+          low_dir_name: "low_no_watermark"
+        },
+        post_text: {
+          enabled: document.getElementById("savePostText").checked,
+          path_template: document.getElementById("postTextPath").value.trim() || "post_content.txt"
+        },
+        execution: {
+          max_workers: parseInt(document.getElementById("maxWorkers").value || "2", 10),
+          include_retweet: document.getElementById("includeRetweet").checked,
+          jpeg_quality: parseInt(document.getElementById("jpegQuality").value || "98", 10)
+        },
+        network: { cookie: document.getElementById("cookieInput").value.trim() }
+      };
+    }
+
+    function applySettingsToForm(s) {
+      document.getElementById("outputRoot").value = s.output_root || "./output";
+      document.getElementById("useParentDir").checked = !!s.hierarchy.use_parent_dir;
+      document.getElementById("parentDirTpl").value = s.hierarchy.parent_dir_template || "{author_id}";
+      document.getElementById("useAlbumDir").checked = !!s.hierarchy.use_album_dir;
+      document.getElementById("albumDirTpl").value = s.hierarchy.album_dir_template || "{tags}_{date}";
+      document.getElementById("renameImages").checked = !!s.naming.rename_images;
+      document.getElementById("fileTpl").value = s.naming.file_template || "Image_{index}_{author_id}_{tag}";
+      document.getElementById("indexDigits").value = s.naming.index_digits ?? 2;
+      document.getElementById("collisionStrategy").value = s.naming.collision_strategy || "append_seq";
+      document.getElementById("deleteTempDirs").checked = !!s.cleanup.delete_temp_dirs;
+      document.getElementById("savePostText").checked = !!s.post_text.enabled;
+      document.getElementById("postTextPath").value = s.post_text.path_template || "post_content.txt";
+      document.getElementById("maxWorkers").value = s.execution.max_workers ?? 2;
+      document.getElementById("jpegQuality").value = s.execution.jpeg_quality ?? 98;
+      document.getElementById("includeRetweet").checked = !!s.execution.include_retweet;
+      document.getElementById("cookieInput").value = (s.network && s.network.cookie) || "";
+      syncDisabledStates();
+      updateTopKpis();
+    }
+
+    function syncDisabledStates() {
+      document.getElementById("parentDirTpl").disabled = !document.getElementById("useParentDir").checked;
+      document.getElementById("albumDirTpl").disabled = !document.getElementById("useAlbumDir").checked;
+      document.getElementById("fileTpl").disabled = !document.getElementById("renameImages").checked;
+      document.getElementById("postTextPath").disabled = !document.getElementById("savePostText").checked;
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function getActiveSelectSpec() {
+      if (selectMode !== "subset") return "";
+      return document.getElementById("selectImagesInput").value.trim();
+    }
+
+    function updateTopKpis() {
+      const qLen = stagedQueue.length;
+      const total = qLen + manualCount;
+      document.getElementById("qBadge").textContent = `${total} 项`;
+      document.getElementById("kpiTotalTargets").textContent = total > 0 ? `${total} 项待归档` : "0 项待处理";
+      document.getElementById("kpiQueueSplit").textContent = `扩展 ${qLen} · 粘贴 ${manualCount}`;
+
+      const spec = getActiveSelectSpec();
+      const partialQueued = stagedQueue.filter(x => Array.isArray(x.selected_indices) && x.selected_indices.length > 0).length;
+      if (spec) {
+        document.getElementById("kpiSelectScope").textContent = `指定序号：#${spec}`;
+      } else if (partialQueued > 0) {
+        document.getElementById("kpiSelectScope").textContent = `${partialQueued} 项按序号子集提取`;
+      } else {
+        document.getElementById("kpiSelectScope").textContent = "默认：整帖全部图片";
+      }
+
+      const s = collectSettings();
+      const segs = [];
+      if (s.hierarchy.use_parent_dir) segs.push(s.hierarchy.parent_dir_template);
+      if (s.hierarchy.use_album_dir) segs.push(s.hierarchy.album_dir_template);
+      document.getElementById("kpiHierarchy").textContent = segs.length ? segs.join(" / ") : "扁平输出根目录";
+      document.getElementById("kpiQuality").textContent = `JPEG ${s.execution.jpeg_quality} · 并发 ${s.execution.max_workers}`;
+    }
+
+    function renderQueueList(queue) {
+      stagedQueue = queue || [];
+      updateTopKpis();
+      const box = document.getElementById("extQueueList");
+      if (!stagedQueue.length) {
+        box.innerHTML = `
+          <div class="queue-empty">
+            <span>在微博信息流、详情页或看大图浮层使用 <strong>Weibo Archiver</strong> 扩展点选的内容将同步至此</span>
+            <span style="font-size:11px;color:#94a3b8;white-space:nowrap;">支持点击标签改选单图</span>
+          </div>`;
+        return;
+      }
+
+      box.innerHTML = stagedQueue.map(it => {
+        const sel = Array.isArray(it.selected_indices) && it.selected_indices.length ? it.selected_indices : null;
+        const badgeText = sel
+          ? `已选 #${sel.join(",")} ▾`
+          : (it.img_count ? `全部 ${it.img_count} 图 ▾` : `全部图片 ▾`);
+        return `
+          <div class="q-row">
+            <button type="button" class="sel-badge ${sel ? "subset" : ""}" data-pick-key="${escapeHtml(it.key)}" title="点击预览缩略图并勾选需要处理的图片">
+              ${escapeHtml(badgeText)}
+            </button>
+            <div class="q-info" title="${escapeHtml(it.url)}">
+              <strong>${escapeHtml(it.author ? "@" + it.author + " " : "")}</strong>${escapeHtml(it.title || it.url)}
+            </div>
+            <button class="btn btn-xs" type="button" data-rm-key="${escapeHtml(it.key)}" title="移除">✕</button>
+          </div>
+        `;
+      }).join("");
+
+      box.querySelectorAll("[data-rm-key]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const r = await fetch("/api/queue/remove", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key: btn.getAttribute("data-rm-key") })
+          });
+          const d = await r.json();
+          if (d.ok) renderQueueList(d.queue);
+        });
+      });
+
+      box.querySelectorAll("[data-pick-key]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-pick-key");
+          const item = stagedQueue.find(x => x.key === key);
+          if (item) openVisualInspector(item.url, "queue", item.key, item.selected_indices);
+        });
+      });
+    }
+
+    function renderPreview(pv) {
+      if (!pv) return;
+      const dirEl = document.getElementById("pvDir");
+      const filesEl = document.getElementById("pvFiles");
+      const txtEl = document.getElementById("pvText");
+      dirEl.textContent = pv.album_dir;
+      dirEl.title = pv.album_dir;
+      filesEl.textContent = (pv.sample_files || []).join(" , ");
+      filesEl.title = filesEl.textContent;
+      txtEl.textContent = pv.text_file ? pv.text_file : "已关闭文本保存";
+      txtEl.title = txtEl.textContent;
+    }
+
+    let previewTimer = null;
+    function schedulePreview() {
+      syncDisabledStates();
+      updateTopKpis();
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(async () => {
+        try {
+          const res = await fetch("/api/preview", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              settings: collectSettings(),
+              custom_album_dir: document.getElementById("customAlbumDir").value.trim(),
+              links_text: document.getElementById("linksInput").value,
+              select_images: getActiveSelectSpec()
+            })
+          });
+          const d = await res.json();
+          if (d.ok) {
+            renderPreview(d.preview);
+            manualCount = d.parsed_count || 0;
+            document.getElementById("parseErrHint").textContent = d.parse_error || "";
+            updateTopKpis();
+          }
+        } catch (_) {}
+      }, 120);
+    }
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById("saveToast");
+      el.style.color = isErr ? "var(--danger)" : "var(--emerald)";
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 3200);
+    }
+
+    function syncModalCounter() {
+      if (!modalCtx) return;
+      const cards = document.querySelectorAll("#modalThumbGrid .thumb-card");
+      cards.forEach(c => {
+        const idx = parseInt(c.dataset.idx, 10);
+        c.classList.toggle("selected", modalCtx.selected.has(idx));
+      });
+      const n = modalCtx.selected.size;
+      const el = document.getElementById("modalCounterText");
+      if (n === 0) {
+        el.textContent = "未勾选图片（请至少选 1 张）";
+        el.style.color = "var(--danger)";
+      } else if (n >= modalCtx.total) {
+        el.textContent = `已选全部 (${modalCtx.total} 张)`;
+        el.style.color = "var(--accent)";
+      } else {
+        const sorted = Array.from(modalCtx.selected).sort((a, b) => a - b);
+        el.textContent = `已选 ${n}/${modalCtx.total} 张 (#${sorted.join(",")})`;
+        el.style.color = "var(--accent)";
+      }
+    }
+
+    async function openVisualInspector(targetUrl, sourceType, queueKey = "", presetSelected = null) {
+      const cleanLine = (targetUrl || "").split(/\r?\n/).map(s => s.trim()).find(Boolean) || "";
+      if (!cleanLine) {
+        showToast("请先在左侧粘贴一条微博或 ?layerid= 链接", true);
+        return;
+      }
+
+      const modal = document.getElementById("inspectModal");
+      const grid = document.getElementById("modalThumbGrid");
+      document.getElementById("modalPostTitle").textContent = "正在解析微博图集...";
+      document.getElementById("modalPostSub").textContent = cleanLine;
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;text-align:center;color:var(--text-muted);">正在读取原帖图片列表...</div>`;
+      modal.classList.add("open");
+
+      try {
+        const r = await fetch("/api/inspect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: cleanLine })
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          grid.innerHTML = `<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--danger);">${escapeHtml(d.error || "解析失败")}</div>`;
+          return;
+        }
+        const total = d.images.length;
+        if (!total) {
+          grid.innerHTML = `<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--text-muted);">该条微博未检测到静态图片</div>`;
+          return;
+        }
+
+        const initList = presetSelected || d.selected_indices;
+        const selSet = (Array.isArray(initList) && initList.length)
+          ? new Set(initList.filter(i => i >= 1 && i <= total))
+          : new Set(d.images.map(im => im.index));
+
+        modalCtx = { source: sourceType, queueKey, total, selected: selSet };
+        document.getElementById("modalPostTitle").textContent =
+          `${d.author ? "@" + d.author + " · " : ""}共 ${total} 张配图${d.date ? " (" + d.date + ")" : ""}`;
+        document.getElementById("modalPostSub").textContent = d.title || d.web_url || cleanLine;
+
+        grid.innerHTML = d.images.map(im => `
+          <div class="thumb-card ${selSet.has(im.index) ? "selected" : ""}" data-idx="${im.index}">
+            <img src="${escapeHtml(im.thumb_url)}" alt="#${im.index}" loading="lazy" />
+            <span class="thumb-idx">#${String(im.index).padStart(2, "0")}</span>
+            <span class="thumb-chk">✓</span>
+          </div>
+        `).join("");
+        syncModalCounter();
+      } catch (err) {
+        grid.innerHTML = `<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--danger);">请求本地服务失败</div>`;
+      }
+    }
+
+    document.getElementById("modalThumbGrid").addEventListener("click", (e) => {
+      const card = e.target.closest(".thumb-card[data-idx]");
+      if (!card || !modalCtx) return;
+      const idx = parseInt(card.dataset.idx, 10);
+      if (modalCtx.selected.has(idx)) modalCtx.selected.delete(idx);
+      else modalCtx.selected.add(idx);
+      syncModalCounter();
+    });
+
+    document.getElementById("btnModalSelectAll").addEventListener("click", () => {
+      if (!modalCtx) return;
+      modalCtx.selected = new Set(Array.from({ length: modalCtx.total }, (_, k) => k + 1));
+      syncModalCounter();
+    });
+
+    document.getElementById("btnModalInvert").addEventListener("click", () => {
+      if (!modalCtx) return;
+      const next = new Set();
+      for (let i = 1; i <= modalCtx.total; i++) {
+        if (!modalCtx.selected.has(i)) next.add(i);
+      }
+      modalCtx.selected = next;
+      syncModalCounter();
+    });
+
+    document.getElementById("btnModalOnlyFirst").addEventListener("click", () => {
+      if (!modalCtx) return;
+      modalCtx.selected = new Set([1]);
+      syncModalCounter();
+    });
+
+    function closeInspectorModal() {
+      document.getElementById("inspectModal").classList.remove("open");
+      modalCtx = null;
+    }
+    document.getElementById("btnCloseModal").addEventListener("click", closeInspectorModal);
+    document.getElementById("btnModalCancel").addEventListener("click", closeInspectorModal);
+
+    document.getElementById("btnModalApply").addEventListener("click", async () => {
+      if (!modalCtx || modalCtx.selected.size === 0) return;
+      const isAll = modalCtx.selected.size >= modalCtx.total;
+      const sorted = Array.from(modalCtx.selected).sort((a, b) => a - b);
+
+      if (modalCtx.source === "queue" && modalCtx.queueKey) {
+        const r = await fetch("/api/queue/update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            key: modalCtx.queueKey,
+            selected_indices: isAll ? null : sorted,
+            img_count: modalCtx.total
+          })
+        });
+        const d = await r.json();
+        if (d.ok) renderQueueList(d.queue);
+      } else {
+        if (isAll) {
+          setSelectMode("all");
+        } else {
+          setSelectMode("subset");
+          document.getElementById("selectImagesInput").value = sorted.join(",");
+          schedulePreview();
+        }
+      }
+      closeInspectorModal();
+    });
+
+    document.getElementById("btnInspectInput").addEventListener("click", () => {
+      const txt = document.getElementById("linksInput").value.trim();
+      if (txt) {
+        openVisualInspector(txt, "input");
+      } else if (stagedQueue.length > 0) {
+        const first = stagedQueue[0];
+        openVisualInspector(first.url, "queue", first.key, first.selected_indices);
+      } else {
+        showToast("请先粘贴链接或从浏览器扩展添加微博", true);
+      }
+    });
+    document.getElementById("btnVisualPick2").addEventListener("click", () => {
+      document.getElementById("btnInspectInput").click();
+    });
+
+    document.getElementById("parentPreset").addEventListener("change", (e) => {
+      if (e.target.value) {
+        document.getElementById("useParentDir").checked = true;
+        document.getElementById("parentDirTpl").value = e.target.value;
+        e.target.value = "";
+        schedulePreview();
+      }
+    });
+
+    document.getElementById("albumPreset").addEventListener("change", (e) => {
+      if (e.target.value) {
+        document.getElementById("useAlbumDir").checked = true;
+        document.getElementById("albumDirTpl").value = e.target.value;
+        e.target.value = "";
+        schedulePreview();
+      }
+    });
+
+    document.querySelectorAll("input, select, textarea").forEach(el => {
+      el.addEventListener("input", schedulePreview);
+      el.addEventListener("change", schedulePreview);
+    });
+
+    document.getElementById("btnPaste").addEventListener("click", async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) {
+          const box = document.getElementById("linksInput");
+          box.value = box.value.trim() ? (box.value.trimEnd() + "\n" + txt) : txt;
+          schedulePreview();
+        }
+      } catch (_) { showToast("请使用 Ctrl+V 粘贴", true); }
+    });
+
+    document.getElementById("btnClearAll").addEventListener("click", async () => {
+      document.getElementById("linksInput").value = "";
+      setSelectMode("all");
+      manualCount = 0;
+      try {
+        const r = await fetch("/api/queue/remove", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ clear: true })
+        });
+        const d = await r.json();
+        if (d.ok) renderQueueList(d.queue);
+      } catch (_) {}
+      schedulePreview();
+    });
+
+    async function pickFolder(initialDir) {
+      const r = await fetch("/api/pick-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initial_dir: initialDir || "" })
+      });
+      return await r.json();
+    }
+
+    document.getElementById("btnBrowseRoot").addEventListener("click", async () => {
+      const d = await pickFolder(document.getElementById("outputRoot").value.trim());
+      if (d.ok && d.path) { document.getElementById("outputRoot").value = d.path; schedulePreview(); }
+    });
+
+    document.getElementById("btnAddLocal").addEventListener("click", async () => {
+      const d = await pickFolder("");
+      if (d.ok && d.path) {
+        const box = document.getElementById("linksInput");
+        box.value = box.value.trim() ? (box.value.trimEnd() + "\n" + d.path) : d.path;
+        schedulePreview();
+      }
+    });
+
+    async function openDir(p) {
+      await fetch("/api/open-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: p })
+      });
+    }
+    document.getElementById("btnOpenRoot").addEventListener("click", () => {
+      openDir(document.getElementById("outputRoot").value.trim() || "./output");
+    });
+
+    document.getElementById("btnSaveDefaults").addEventListener("click", async () => {
+      const r = await fetch("/api/config/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: collectSettings() })
+      });
+      const d = await r.json();
+      if (d.ok) { renderPreview(d.preview); showToast("✓ 已保存至 config/settings.json"); }
+    });
+
+    document.getElementById("btnResetDefaults").addEventListener("click", async () => {
+      const r = await fetch("/api/config/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const d = await r.json();
+      if (d.ok) { applySettingsToForm(d.settings); renderPreview(d.preview); showToast("已恢复出厂默认规则"); }
+    });
+
+    function renderJob(job) {
+      if (!job) return;
+      document.getElementById("jobSummaryText").textContent = `${job.done_targets}/${job.total_targets} · ${job.status}`;
+      const container = document.getElementById("targetsContainer");
+      container.innerHTML = job.targets.map(t => {
+        const pct = t.total_images > 0 ? Math.round((t.done_images / t.total_images) * 100) : (t.status === "completed" ? 100 : 15);
+        const btn = t.album_dir ? `<button class="btn btn-xs" type="button" data-open="${escapeHtml(t.album_dir)}">打开目录</button>` : "";
+        const subNote = (t.selected_spec && t.selected_spec !== "all")
+          ? `已选 #${t.selected_spec} (${t.done_images}/${t.total_images} 张)`
+          : `${t.done_images}/${t.total_images} 张`;
+        return `
+          <div class="t-card">
+            <div class="t-top">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(t.target_input)}</span>
+              <div class="row">${btn}<span class="badge ${escapeHtml(t.status)}">${escapeHtml(t.status)}</span></div>
+            </div>
+            <div class="bar-bg"><div class="bar-fg" style="width:${pct}%"></div></div>
+            <div style="font-size:11.5px;color:var(--text-muted);display:flex;justify-content:space-between;gap:8px;">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(t.album_dir || "")}</span>
+              <span style="white-space:nowrap;font-weight:600;">${escapeHtml(subNote)}</span>
+            </div>
+            ${t.error ? `<div style="color:var(--danger);font-size:11.5px;margin-top:4px;">${escapeHtml(t.error)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-open]").forEach(b => {
+        b.addEventListener("click", () => openDir(b.getAttribute("data-open")));
+      });
+
+      if (job.logs && job.logs.length) {
+        const lp = document.getElementById("logPanel");
+        lp.textContent = job.logs.join("\n");
+        lp.scrollTop = lp.scrollHeight;
+        document.getElementById("logLineCount").textContent = `${job.logs.length} 条记录`;
+      }
+      document.getElementById("btnStartJob").disabled = (job.status === "running");
+    }
+
+    document.getElementById("btnStartJob").addEventListener("click", async () => {
+      const btn = document.getElementById("btnStartJob");
+      btn.disabled = true;
+      try {
+        const r = await fetch("/api/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            consume_queue: true,
+            links_text: document.getElementById("linksInput").value,
+            select_images: getActiveSelectSpec(),
+            settings: collectSettings(),
+            custom_album_dir: document.getElementById("customAlbumDir").value.trim()
+          })
+        });
+        const d = await r.json();
+        if (!d.ok) { showToast(d.error || "启动失败", true); btn.disabled = false; return; }
+        document.getElementById("linksInput").value = "";
+        setSelectMode("all");
+        manualCount = 0;
+        renderQueueList([]);
+      } catch (err) {
+        showToast("请求异常", true);
+        btn.disabled = false;
+      }
+    });
+
+    async function pollSync() {
+      try {
+        const r = await fetch("/api/queue");
+        const d = await r.json();
+        if (d.ok) {
+          renderQueueList(d.queue);
+          if (d.latest_job) renderJob(d.latest_job);
+        }
+      } catch (_) {}
+    }
+
+    (async function init() {
+      try {
+        const r = await fetch("/api/config");
+        const d = await r.json();
+        if (d.ok) {
+          applySettingsToForm(d.settings);
+          renderPreview(d.preview);
+          renderQueueList(d.queue || []);
+        }
+      } catch (_) {}
+      setInterval(pollSync, 1200);
+    })();
+  </script>
+</body>
+</html>

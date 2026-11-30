@@ -1,0 +1,34 @@
+{
+  "output_root": "./output",
+  "hierarchy": {
+    "use_parent_dir": true,
+    "parent_dir_template": "{author}",
+    "use_album_dir": true,
+    "album_dir_template": "{tags}_{date}"
+  },
+  "naming": {
+    "rename_images": true,
+    "file_template": "Image_{index}_{author_id}_{tag}",
+    "index_digits": 2,
+    "collision_strategy": "append_seq"
+  },
+  "cleanup": {
+    "delete_temp_dirs": true,
+    "raw_dir_name": "raw",
+    "low_dir_name": "low_no_watermark"
+  },
+  "post_text": {
+    "enabled": true,
+    "path_template": "post_content.txt"
+  },
+  "execution": {
+    "max_workers": 2,
+    "include_retweet": false,
+    "jpeg_quality": 98
+  },
+  "network": {
+    "cookie": "",
+    "cookie_file": "",
+    "timeout": 20
+  }
+}

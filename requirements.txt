@@ -2,3 +2,13 @@ numpy>=1.23.0
 opencv-python>=4.7.0
 Pillow>=9.5.0
 requests>=2.28.0
+
+# --- 可选 AI 模型推理后端说明（注意：以下 onnxruntime 系列包共用目录且互相冲突，切勿同时混装！） ---
+# 方案 A（首选）：若本机已有 PyTorch 环境 (torch)，无需安装任何 onnxruntime，直接用该环境运行即可使用 .pt 模型 GPU 加速
+# 方案 B（无 PyTorch 环境的 NVIDIA 显卡用户，先 pip uninstall -y onnxruntime onnxruntime-directml）：
+#    自带 CUDA12 + cuDNN9 库（免配系统环境变量）: pip install "onnxruntime-gpu[cuda,cudnn]"
+#    已装系统 CUDA 12.x 工具包                  : pip install onnxruntime-gpu
+# 方案 C（Windows 下 AMD / Intel 显卡用户，先卸载其它 onnxruntime* 包）：
+#    DirectX 12 通用加速                        : pip install onnxruntime-directml
+# 方案 D（无独显纯 CPU 兼容兜底）：
+#    纯 CPU 基础版（无硬件加速）                 : pip install onnxruntime

@@ -24,11 +24,28 @@
   "execution": {
     "max_workers": 2,
     "include_retweet": false,
-    "jpeg_quality": 98
+    "jpeg_quality": 100
   },
   "network": {
     "cookie": "",
     "cookie_file": "",
+    "proxy": "",
     "timeout": 20
+  },
+  "model_inpaint": {
+    "enabled": true,
+    "model_id": "lama_pytorch",
+    "runtime": "auto",
+    "device": "auto",
+    "model_dir": "./models",
+    "custom_model_path": "",
+    "fusion_mode": "hybrid_hf",
+    "fallback_to_traditional": true,
+    "custom_input_size": 0,
+    "custom_pad_mod": 8,
+    "custom_input_range": "0_1",
+    "custom_mask_invert": false,
+    "custom_color_order": "RGB",
+    "custom_adapter": ""
   }
 }

@@ -298,5 +298,100 @@ class TestWeiboArchiver100(unittest.TestCase):
             srv.server_close()
 
 
+    def test_optional_ai_model_adapter_and_web_endpoints(self) -> None:
+        from weibo_archiver.ai_backends import (
+            BaseInpaintModelAdapter,
+            ModelSpec,
+            default_engine_manager,
+            download_model_weights,
+            probe_runtime_environment,
+            resolve_model_status,
+        )
+        from weibo_archiver.config import ModelInpaintRules
+        from weibo_archiver.restorer import restore_array
+
+        # 1. 环境探测结构完整性
+        probe = probe_runtime_environment()
+        self.assertIn(probe.status_level, ("ready", "ort_cpu_only", "missing_runtime"))
+
+        # 2. 开启模型但文件缺失时：fallback_to_traditional=True 平滑回退纯算法，不中断任务
+        missing_rules = ModelInpaintRules(
+            enabled=True,
+            model_id="lama_pytorch",
+            model_dir=str(self.tmp / "empty_models"),
+            custom_model_path=str(self.tmp / "nonexistent.pt"),
+            fallback_to_traditional=True,
+        )
+        hr_bgr = cv2.imread(str(self.hr_sample))
+        lr_bgr = cv2.imread(str(self.lr_sample))
+        _, st_fb = restore_array(hr_bgr, lr_bgr, model_inpaint=missing_rules)
+        self.assertEqual(st_fb.engine_used, "opencv(fallback)")
+        self.assertTrue(len(st_fb.notice) > 0)
+
+        # 3. 外部自定义适配器脚本接入 + 双图低频锁死 hybrid_hf 频带融合端到端验证
+        dummy_weight = self.tmp / "mock_custom.pt"
+        dummy_weight.write_bytes(b"MOCK_WEIGHT_PAYLOAD_" * 128)
+        adapter_py = self.tmp / "mock_adapter.py"
+        adapter_py.write_text(
+            "import cv2, numpy as np\n"
+            "from weibo_archiver.ai_backends import BaseInpaintModelAdapter\n"
+            "class MockSmoothingAdapter(BaseInpaintModelAdapter):\n"
+            "    def load(self):\n"
+            "        self.active_device = 'mock_gpu'\n"
+            "    def forward_tile(self, bgr_tile_u8, mask_tile_u8):\n"
+            "        return cv2.inpaint(bgr_tile_u8, (mask_tile_u8 > 16).astype(np.uint8), 3, cv2.INPAINT_TELEA).astype(np.float32)\n",
+            encoding="utf-8",
+        )
+        custom_rules = ModelInpaintRules(
+            enabled=True,
+            model_id="custom",
+            runtime="pytorch",
+            custom_model_path=str(dummy_weight),
+            custom_input_size=256,
+            custom_adapter=f"{adapter_py}:MockSmoothingAdapter",
+            fusion_mode="hybrid_hf",
+        )
+        st_check = resolve_model_status(custom_rules)
+        self.assertTrue(st_check["ready"])
+        default_engine_manager.clear_cache()
+        _, st_ai = restore_array(hr_bgr, lr_bgr, model_inpaint=custom_rules)
+        self.assertIn("mock_gpu", st_ai.engine_used)
+        self.assertGreater(st_ai.modified_pixels, 50)
+
+        # 4. 需授权/手动获取模型 (migan_onnx) 自动回退给出直链指引而非报错崩溃
+        dl_res = download_model_weights("migan_onnx", model_dir_str=str(self.tmp / "models_dl"))
+        self.assertEqual(dl_res.status, "manual_required")
+        self.assertIn("github.com/picsart-ai-research/mi-gan", dl_res.project_url)
+
+        # 5. 验证 Web 端 /api/model/status 与 /api/model/download 路由正常响应
+        srv = create_http_server(
+            host="127.0.0.1",
+            port=0,
+            config_path=str(self.cfg_path),
+            provider_factory=lambda _plat, cfg: MockWeiboProvider(cfg, self.posts_map, self.file_map),
+        )
+        port = srv.server_address[1]
+        base = f"http://127.0.0.1:{port}"
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            with urllib.request.urlopen(base + "/api/model/status") as r_ms:
+                ms_json = json.loads(r_ms.read().decode("utf-8"))
+                self.assertTrue(ms_json["ok"])
+                self.assertGreaterEqual(len(ms_json["specs"]), 5)
+            req_dl = urllib.request.Request(
+                base + "/api/model/download",
+                data=json.dumps({"model_id": "migan_onnx", "model_dir": str(self.tmp / "m_web")}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_dl) as r_dl:
+                dl_json = json.loads(r_dl.read().decode("utf-8"))
+                self.assertTrue(dl_json["ok"])
+                self.assertEqual(dl_json["download"]["status"], "manual_required")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()

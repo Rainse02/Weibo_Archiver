@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 weibo_archiver/processors/image.py
-静态图像双图去水印处理器与通用直通处理器槽位。
+静态图像双图去水印处理器（支持纯 OpenCV 极速引擎与可选 PyTorch/ONNX 轻量模型混合高频引擎）。
 """
 
 from __future__ import annotations
@@ -36,12 +36,17 @@ class DualImageWatermarkProcessor(BaseMediaProcessor):
             str(reference_file),
             str(output_file),
             jpeg_quality=settings.execution.jpeg_quality,
+            model_inpaint=settings.model_inpaint,
         )
+        msg_parts = [f"引擎={stats.engine_used}"]
+        if stats.notice:
+            msg_parts.append(stats.notice)
         return MediaProcessResult(
             status="restored",
             stroke_radii=[r.stroke_radius for r in stats.regions],
             modified_pixels=stats.modified_pixels,
             elapsed_ms=stats.elapsed_ms,
+            message=" | ".join(msg_parts),
         )
 
 

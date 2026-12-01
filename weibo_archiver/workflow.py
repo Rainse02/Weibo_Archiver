@@ -177,6 +177,11 @@ class TaskRunner:
             return job
 
         self._log(job, f"开始处理队列：共 {len(work_units)} 个单元（并发数={self.settings.execution.max_workers}）")
+        if self.settings.model_inpaint.enabled:
+            from .ai_backends import resolve_model_status
+            ms = resolve_model_status(self.settings.model_inpaint)
+            tag_pf = "AI 模型已就绪" if ms["ready"] else "AI 模型提示"
+            self._log(job, f"[{tag_pf}] {ms['status_hint']}")
 
         def _exec_unit(idx: int, unit: Dict[str, Any]) -> None:
             outcome = job.targets[idx]
@@ -345,9 +350,10 @@ class TaskRunner:
                     )
                     outcome.done_images += 1
                 if res.status == "restored":
+                    extra = f" · {res.message}" if res.message else ""
                     self._log(
                         job,
-                        f"  [{step_pos}/{len(chosen_pairs)} · 原帖#{orig_idx}] {out_name} 完成 ({res.elapsed_ms:.0f}ms)",
+                        f"  [{step_pos}/{len(chosen_pairs)} · 原帖#{orig_idx}] {out_name} 完成 ({res.elapsed_ms:.0f}ms{extra})",
                     )
             except Exception as exc:
                 all_ok = False

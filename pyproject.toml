@@ -4,17 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Weibo_Archiver"
-version = "1.0.0"
-description = "微博原图双图去水印与多级结构化归档工具"
+version = "1.1.0"
+description = "下载并自动处理微博的无水印原画图像（支持可选模型增强）"
 readme = "README.md"
 requires-python = ">=3.9"
-license = {text = "MIT"}
+license = {file = "LICENSE"}
+authors = [{name = "Rainse02"}]
 dependencies = [
     "numpy>=1.23.0",
     "opencv-python>=4.7.0",
     "Pillow>=9.5.0",
     "requests>=2.28.0",
 ]
+
+[project.optional-dependencies]
+pytorch = ["torch>=2.0.0"]
+onnx-cuda-full = ["onnxruntime-gpu[cuda,cudnn]>=1.21.0"]
+onnx-cuda = ["onnxruntime-gpu>=1.19.0"]
+onnx-dml = ["onnxruntime-directml>=1.17.0"]
+onnx-cpu = ["onnxruntime>=1.17.0"]
+
+[project.urls]
+Homepage = "https://github.com/Rainse02"
 
 [project.scripts]
 weibo-archiver = "weibo_archiver.cli:main"
